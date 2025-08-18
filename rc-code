@@ -1,0 +1,95 @@
+#include "BluetoothSerial.h"
+BluetoothSerial SerialBT;
+
+#define IN1 5
+#define IN2 18
+#define IN3 19
+#define IN4 21
+#define ENA 23
+#define ENB 22
+
+int speedPWM = 150; // Default speed (0–255)
+
+void setup() {
+  Serial.begin(115200);
+  SerialBT.begin("ESP32_RC_CAR"); // Bluetooth name
+
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+  pinMode(ENA, OUTPUT);
+  pinMode(ENB, OUTPUT);
+
+  stopMotors();
+}
+
+void loop() {
+  if (SerialBT.available()) {
+    char cmd = SerialBT.read();
+    Serial.println(cmd);
+    handleCommand(cmd);
+  }
+}
+
+void handleCommand(char cmd) {
+  switch (cmd) {
+    case 'F': forward(); break;
+    case 'B': backward(); break;
+    case 'L': left(); break;
+    case 'R': right(); break;
+    case 'S': stopMotors(); break;
+    case '1'...'9': setSpeed((cmd - '0') * 25); break; // 25 to 225
+  }
+}
+
+void forward() {
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+  analogWrite(ENA, speedPWM);
+  analogWrite(ENB, speedPWM);
+}
+
+void backward() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+  analogWrite(ENA, speedPWM);
+  analogWrite(ENB, speedPWM);
+}
+
+void left() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+  analogWrite(ENA, speedPWM);
+  analogWrite(ENB, speedPWM);
+}
+
+void right() {
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+  analogWrite(ENA, speedPWM);
+  analogWrite(ENB, speedPWM);
+}
+
+void stopMotors() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+  analogWrite(ENA, 0);
+  analogWrite(ENB, 0);
+}
+
+void setSpeed(int spd) {
+  speedPWM = constrain(spd, 0, 255);
+  Serial.print("Speed set to: ");
+  Serial.println(speedPWM);
+}
